@@ -251,7 +251,7 @@
     </footer>
 
     <script>
-        // REPLACE WITH YOUR SUPABASE CREDENTIALS
+        // SUPABASE CREDENTIALS CONFIGURED
         const SUPABASE_URL = 'https://dudpihgcdcnuvawvwdcy.supabase.co';
         const SUPABASE_ANON_KEY = 'sb_publishable_ThKlrf5fiH9lTk4IFAszoQ_s3oReNMy';
         
@@ -297,7 +297,7 @@
             const spotEl = document.getElementById('best-spot-name');
             const aiTextEl = document.getElementById('ai-recommendation-text');
 
-            statusEl.innerHTML = `<span class="material-symbols-outlined text-xs animate-spin">near_me</span> Locating position...`;
+            statusEl.innerHTML = `<span class="material-symbols-outlined text-xs animate-spin">near_me</span> Checking coordinates...`;
 
             if (navigator.geolocation) {
                 navigator.geolocation.getCurrentPosition(
@@ -306,18 +306,13 @@
                         const lon = position.coords.longitude.toFixed(2);
                         statusEl.innerHTML = `<span class="material-symbols-outlined text-xs text-emerald-600">location_on</span> Lat: ${lat}, Lon: ${lon}`;
                         
-                        if (lat >= 4.0 && lat <= 14.0 && lon >= 2.5 && lon <= 15.0) {
-                            spotEl.innerText = "Lekki Phase 1 Waterfront / Eko Atlantic Shoreline (West Horizon)";
-                            aiTextEl.innerText = `Detected Nigerian coordinates (${lat}, ${lon}). For the August 28 partial lunar eclipse peaking at 5:12 AM WAT, the Moon will be low in the western sky. Seek an open coastal waterfront, rooftop terrace, or elevated balcony facing west with zero skyline obstruction before moonset.`;
-                        } else {
-                            spotEl.innerText = "Open Elevated Skyline Lookout / Western Horizon";
-                            aiTextEl.innerText = `AI Oracle analysis complete for coordinates (${lat}, ${lon}). Peak visibility of the partial lunar eclipse occurs at 5:12 AM local time with clear western sky alignment.`;
-                        }
+                        spotEl.innerText = "Open Space or Elevated Viewpoint with Clear Western Horizon";
+                        aiTextEl.innerText = `Coordinates verified (${lat}, ${lon}). For the August 28, 2026 partial lunar eclipse peaking at 5:12 AM WAT, the Moon will be low in the western-southwest sky. Look for an open rooftop, balcony, or field with zero tall building obstructions facing west before moonset at 6:47 AM.`;
                     },
                     (error) => {
-                        statusEl.innerHTML = `<span class="material-symbols-outlined text-xs text-rose-500">error</span> Location permission required (Using default profile)`;
-                        spotEl.innerText = "Lekki Waterfront / Open West-Facing Balcony";
-                        aiTextEl.innerText = "Location access unavailable; loaded regional baseline for Nigeria. Peak partial lunar eclipse visibility occurs at 5:12 AM WAT. Position yourself facing west-southwest with an unobstructed horizon.";
+                        statusEl.innerHTML = `<span class="material-symbols-outlined text-xs text-rose-500">error</span> Location access skipped`;
+                        spotEl.innerText = "Open Western Horizon Viewpoint";
+                        aiTextEl.innerText = "For the August 28, 2026 partial lunar eclipse, find any open area with a clear line of sight toward the western horizon where the Moon will set. Lunar eclipses are completely safe to view with the naked eye!";
                     },
                     { timeout: 10000, enableHighAccuracy: true }
                 );
@@ -328,12 +323,12 @@
         }
 
         function openMapDirections() {
-            window.open('https://maps.google.com/?q=Lekki+waterfront+viewpoint+lagos', '_blank');
+            window.open('https://maps.google.com/?q=open+western+horizon+viewpoint', '_blank');
         }
 
         function addToCalendar() {
             const title = encodeURIComponent("Partial Lunar Eclipse Viewing - Glimpse");
-            const details = encodeURIComponent("Partial lunar eclipse peak visibility in Nigeria. Check local western horizon.");
+            const details = encodeURIComponent("Partial lunar eclipse peak visibility. Check local western horizon.");
             const location = encodeURIComponent("Local Open Western Horizon");
             const dates = "20260828T033800Z/20260828T054500Z";
             const url = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&details=${details}&location=${location}&dates=${dates}`;
@@ -477,7 +472,6 @@
                     const card = document.createElement('div');
                     card.className = "aspect-square rounded-2xl overflow-hidden border border-m3outlineVariant/20 relative group bg-black";
                     const author = item.author_name || 'Anonymous Observer';
-                    const locationText = item.location_tag ? ` • ${item.location_tag}` : '';
                     
                     card.innerHTML = `
                         <img src="${item.image_data}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
