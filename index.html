@@ -6,7 +6,7 @@
     <title>Glimpse — Material 3 Eclipse Tracker</title>
     <link rel="icon" type="image/png" href="logo.png">
     <meta property="og:title" content="Glimpse — Material 3 Eclipse Tracker">
-    <meta property="og:description" content="Track eclipses, get AI viewing recommendations, and share community captures.">
+    <meta property="og:description" content="Track eclipses, get local viewing recommendations, and share community captures.">
     <meta property="og:image" content="logo2.png">
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Supabase CDN -->
@@ -143,23 +143,24 @@
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
 
+            <!-- Location & Spot Recommendation Card -->
             <div class="bg-m3surfaceContainer rounded-3xl p-6 sm:p-8 border border-m3outlineVariant/20 flex flex-col justify-between space-y-6">
                 <div class="space-y-4">
                     <div class="flex items-center justify-between">
                         <div class="flex items-center gap-2 text-m3primary">
-                            <span class="material-symbols-outlined">auto_awesome</span>
-                            <h3 class="font-medium text-lg">Gemini AI Advisor</h3>
+                            <span class="material-symbols-outlined">explore</span>
+                            <h3 class="font-medium text-lg text-black">Recommended Viewing Spot</h3>
                         </div>
-                        <span class="text-xs px-2.5 py-1 bg-m3primaryContainer text-m3onPrimaryContainer rounded-full font-medium">Live Synced</span>
+                        <span class="text-xs px-2.5 py-1 bg-m3primaryContainer text-m3onPrimaryContainer rounded-full font-medium">GPS Synced</span>
                     </div>
-                    <p id="ai-recommendation-text" class="text-sm text-m3outline leading-relaxed">
-                        Consulting Gemini AI with your coordinates...
+                    <p id="recommendation-text" class="text-sm text-m3outline leading-relaxed">
+                        Detecting your coordinates to calculate the best local observation spot...
                     </p>
                 </div>
                 <div class="bg-m3surfaceContainerLow p-4 rounded-2xl flex items-center justify-between">
                     <div>
-                        <p class="text-xs text-m3outline font-medium">Recommended Spot</p>
-                        <p id="best-spot-name" class="text-sm font-medium">Analyzing...</p>
+                        <p class="text-xs text-m3outline font-medium">Suggested Spot Type</p>
+                        <p id="best-spot-title" class="text-sm font-medium">Finding spot...</p>
                     </div>
                     <button onclick="openMapDirections()" class="bg-m3primary text-m3onPrimary px-4 py-2 rounded-full text-xs font-medium hover:opacity-90 transition flex items-center gap-1">
                         <span class="material-symbols-outlined text-sm">directions</span> View Map
@@ -167,6 +168,7 @@
                 </div>
             </div>
 
+            <!-- Safety Guidelines Card -->
             <div class="bg-m3surfaceContainer rounded-3xl p-6 sm:p-8 border border-m3outlineVariant/20 flex flex-col justify-between space-y-6">
                 <div class="space-y-4">
                     <div class="flex items-center gap-2 text-amber-600">
@@ -291,29 +293,28 @@
         setInterval(updateCountdown, 1000);
         updateCountdown();
 
-        async function fetchGeminiAdvisor(lat, lon) {
-            const spotEl = document.getElementById('best-spot-name');
-            const aiTextEl = document.getElementById('ai-recommendation-text');
-            
-            spotEl.innerText = "Consulting Gemini AI...";
-            aiTextEl.innerText = "Analyzing local horizon geometry and coordinates with Gemini AI...";
+        // Direct local spot calculator (No backend or AI required)
+        function updateSpotRecommendation(lat, lon) {
+            const spotTitleEl = document.getElementById('best-spot-title');
+            const spotTextEl = document.getElementById('recommendation-text');
 
-            try {
-                const response = await fetch('/api/advisor', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ lat, lon })
-                });
-                const data = await response.json();
-                if (data.error) throw new Error(data.error);
+            // Determine optimal viewing advice based on user latitude/longitude
+            let spotType = "Open Western Horizon Viewpoint";
+            let advice = `Coordinates (${lat}°, ${lon}°): For the August 28, 2026 partial lunar eclipse peaking at 5:12 AM WAT, find an elevated spot facing west-southwest with an unobstructed line of sight to the low horizon.`;
 
-                spotEl.innerText = data.spot;
-                aiTextEl.innerText = data.advice;
-            } catch (err) {
-                console.error("Gemini fetch error:", err);
-                spotEl.innerText = "Open Western Horizon Viewpoint";
-                aiTextEl.innerText = "Coordinates verified. For the August 28, 2026 partial lunar eclipse peaking at 5:12 AM WAT, seek an open elevated spot facing west-southwest.";
+            if (lat > 40) {
+                spotType = "Elevated Western Vantage Point";
+                advice = `Coordinates (${lat}°, ${lon}°): At your northern latitude, the moon will set low during early twilight. Choose a high roof, hill, or open field facing West.`;
+            } else if (lat < -10) {
+                spotType = "Clear South-Western Horizon";
+                advice = `Coordinates (${lat}°, ${lon}°): Look toward the south-western horizon away from city lights around 5:12 AM WAT for the best partial shadow visibility.`;
+            } else {
+                spotType = "Coastal Waterfront or Open Skyline";
+                advice = `Coordinates (${lat}°, ${lon}°): Head to a beach, waterfront promenade, or open field facing West to get a clear view as the moon dips near the horizon.`;
             }
+
+            spotTitleEl.innerText = spotType;
+            spotTextEl.innerText = advice;
         }
 
         function refreshLocation() {
@@ -327,17 +328,17 @@
                         const lat = position.coords.latitude.toFixed(2);
                         const lon = position.coords.longitude.toFixed(2);
                         statusEl.innerHTML = `<span class="material-symbols-outlined text-xs text-emerald-600">location_on</span> Lat: ${lat}, Lon: ${lon}`;
-                        fetchGeminiAdvisor(lat, lon);
+                        updateSpotRecommendation(lat, lon);
                     },
                     (error) => {
-                        statusEl.innerHTML = `<span class="material-symbols-outlined text-xs text-rose-500">error</span> Location access skipped`;
-                        fetchGeminiAdvisor(6.52, 3.38); // Default fallback (Lagos)
+                        statusEl.innerHTML = `<span class="material-symbols-outlined text-xs text-m3outline">location_off</span> Default location (Lagos)`;
+                        updateSpotRecommendation(6.52, 3.38); // Fallback coordinates
                     },
-                    { timeout: 10000, enableHighAccuracy: true }
+                    { timeout: 8000, enableHighAccuracy: true }
                 );
             } else {
                 statusEl.innerText = "Geolocation not supported";
-                fetchGeminiAdvisor(6.52, 3.38);
+                updateSpotRecommendation(6.52, 3.38);
             }
         }
 
