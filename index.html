@@ -148,18 +148,18 @@
                     <div class="flex items-center justify-between">
                         <div class="flex items-center gap-2 text-m3primary">
                             <span class="material-symbols-outlined">auto_awesome</span>
-                            <h3 class="font-medium text-lg">AI Location Advisor</h3>
+                            <h3 class="font-medium text-lg">Gemini AI Advisor</h3>
                         </div>
                         <span class="text-xs px-2.5 py-1 bg-m3primaryContainer text-m3onPrimaryContainer rounded-full font-medium">Live Synced</span>
                     </div>
                     <p id="ai-recommendation-text" class="text-sm text-m3outline leading-relaxed">
-                        Analyzing your local topography and weather patterns to determine optimal viewing spots...
+                        Consulting Gemini AI with your coordinates...
                     </p>
                 </div>
                 <div class="bg-m3surfaceContainerLow p-4 rounded-2xl flex items-center justify-between">
                     <div>
                         <p class="text-xs text-m3outline font-medium">Recommended Spot</p>
-                        <p id="best-spot-name" class="text-sm font-medium">Calculating coordinates...</p>
+                        <p id="best-spot-name" class="text-sm font-medium">Analyzing...</p>
                     </div>
                     <button onclick="openMapDirections()" class="bg-m3primary text-m3onPrimary px-4 py-2 rounded-full text-xs font-medium hover:opacity-90 transition flex items-center gap-1">
                         <span class="material-symbols-outlined text-sm">directions</span> View Map
@@ -251,13 +251,12 @@
     </footer>
 
     <script>
-        // SUPABASE CREDENTIALS CONFIGURED
         const SUPABASE_URL = 'https://dudpihgcdcnuvawvwdcy.supabase.co';
         const SUPABASE_ANON_KEY = 'sb_publishable_ThKlrf5fiH9lTk4IFAszoQ_s3oReNMy';
         
         let supabaseClient = null;
         try {
-            if (window.supabase && SUPABASE_URL !== 'YOUR_SUPABASE_URL_HERE') {
+            if (window.supabase) {
                 supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
             }
         } catch (e) {
@@ -292,10 +291,33 @@
         setInterval(updateCountdown, 1000);
         updateCountdown();
 
-        function refreshLocation() {
-            const statusEl = document.getElementById('location-status');
+        async function fetchGeminiAdvisor(lat, lon) {
             const spotEl = document.getElementById('best-spot-name');
             const aiTextEl = document.getElementById('ai-recommendation-text');
+            
+            spotEl.innerText = "Consulting Gemini AI...";
+            aiTextEl.innerText = "Analyzing local horizon geometry and coordinates with Gemini AI...";
+
+            try {
+                const response = await fetch('/api/advisor', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ lat, lon })
+                });
+                const data = await response.json();
+                if (data.error) throw new Error(data.error);
+
+                spotEl.innerText = data.spot;
+                aiTextEl.innerText = data.advice;
+            } catch (err) {
+                console.error("Gemini fetch error:", err);
+                spotEl.innerText = "Open Western Horizon Viewpoint";
+                aiTextEl.innerText = "Coordinates verified. For the August 28, 2026 partial lunar eclipse peaking at 5:12 AM WAT, seek an open elevated spot facing west-southwest.";
+            }
+        }
+
+        function refreshLocation() {
+            const statusEl = document.getElementById('location-status');
 
             statusEl.innerHTML = `<span class="material-symbols-outlined text-xs animate-spin">near_me</span> Checking coordinates...`;
 
@@ -305,20 +327,17 @@
                         const lat = position.coords.latitude.toFixed(2);
                         const lon = position.coords.longitude.toFixed(2);
                         statusEl.innerHTML = `<span class="material-symbols-outlined text-xs text-emerald-600">location_on</span> Lat: ${lat}, Lon: ${lon}`;
-                        
-                        spotEl.innerText = "Open Space or Elevated Viewpoint with Clear Western Horizon";
-                        aiTextEl.innerText = `Coordinates verified (${lat}, ${lon}). For the August 28, 2026 partial lunar eclipse peaking at 5:12 AM WAT, the Moon will be low in the western-southwest sky. Look for an open rooftop, balcony, or field with zero tall building obstructions facing west before moonset at 6:47 AM.`;
+                        fetchGeminiAdvisor(lat, lon);
                     },
                     (error) => {
                         statusEl.innerHTML = `<span class="material-symbols-outlined text-xs text-rose-500">error</span> Location access skipped`;
-                        spotEl.innerText = "Open Western Horizon Viewpoint";
-                        aiTextEl.innerText = "For the August 28, 2026 partial lunar eclipse, find any open area with a clear line of sight toward the western horizon where the Moon will set. Lunar eclipses are completely safe to view with the naked eye!";
+                        fetchGeminiAdvisor(6.52, 3.38); // Default fallback (Lagos)
                     },
                     { timeout: 10000, enableHighAccuracy: true }
                 );
             } else {
                 statusEl.innerText = "Geolocation not supported";
-                spotEl.innerText = "Open Horizon Viewpoint";
+                fetchGeminiAdvisor(6.52, 3.38);
             }
         }
 
@@ -409,7 +428,7 @@
                 loadGallery();
             } catch (err) {
                 console.error("Upload error:", err);
-                alert("Failed to upload image to Supabase database. Ensure 'author_name' and 'location_tag' columns exist in your 'captures' table.");
+                alert("Failed to upload image to Supabase database.");
             } finally {
                 uploadBtnLabel.innerHTML = originalText;
             }
@@ -438,13 +457,7 @@
             grid.innerHTML = `<div class="col-span-full py-8 text-center text-xs text-m3outline"><span class="material-symbols-outlined animate-spin text-lg">sync</span> Loading community captures...</div>`;
 
             if (!supabaseClient) {
-                grid.innerHTML = `
-                    <div class="col-span-full py-12 bg-amber-50 rounded-2xl border border-amber-200 text-center p-4 text-amber-900 text-xs">
-                        <span class="material-symbols-outlined text-2xl mb-1 text-amber-600">warning</span>
-                        <p class="font-medium">Supabase credentials not configured yet.</p>
-                        <p class="mt-1 text-amber-800">Please update SUPABASE_URL and SUPABASE_ANON_KEY in the script tag to enable live database persistence.</p>
-                    </div>
-                `;
+                grid.innerHTML = `<div class="col-span-full py-12 bg-amber-50 rounded-2xl border border-amber-200 text-center p-4 text-amber-900 text-xs">Supabase credentials not configured.</div>`;
                 return;
             }
 
@@ -459,12 +472,7 @@
                 grid.innerHTML = '';
 
                 if (!data || data.length === 0) {
-                    grid.innerHTML = `
-                        <div class="col-span-full py-12 bg-m3surfaceContainerLow rounded-2xl border border-m3outlineVariant/10 flex flex-col items-center justify-center text-center p-4">
-                            <span class="material-symbols-outlined text-3xl text-m3outline/60 mb-2">image</span>
-                            <p class="text-xs text-m3outline">No captures uploaded yet. Be the first!</p>
-                        </div>
-                    `;
+                    grid.innerHTML = `<div class="col-span-full py-12 bg-m3surfaceContainerLow rounded-2xl border border-m3outlineVariant/10 flex flex-col items-center justify-center text-center p-4"><span class="material-symbols-outlined text-3xl text-m3outline/60 mb-2">image</span><p class="text-xs text-m3outline">No captures uploaded yet. Be the first!</p></div>`;
                     return;
                 }
 
@@ -487,7 +495,7 @@
                 });
             } catch (err) {
                 console.error("Error loading gallery:", err);
-                grid.innerHTML = `<div class="col-span-full py-8 text-center text-xs text-rose-500">Failed to load gallery from Supabase database. Ensure table name 'captures' and columns exist.</div>`;
+                grid.innerHTML = `<div class="col-span-full py-8 text-center text-xs text-rose-500">Failed to load gallery from Supabase database.</div>`;
             }
         }
 
