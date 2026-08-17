@@ -1,5 +1,4 @@
 module.exports = async function handler(req, res) {
-  // Enable CORS if needed
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
@@ -23,7 +22,8 @@ module.exports = async function handler(req, res) {
   try {
     const prompt = `You are an expert astronomical advisor for the August 28, 2026 partial lunar eclipse. The user's coordinates are Latitude: ${lat || 'unknown'}, Longitude: ${lon || 'unknown'}. Peak visibility is at 5:12 AM WAT. Provide a concise, engaging, and scientifically accurate viewing recommendation (under 50 words), mentioning the western horizon. Return strict JSON format with fields: "spot" (short title of recommended viewing spot type) and "advice" (the description).`;
 
-    const apiResponse = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`, {
+    // Updated model endpoint to gemini-2.5-flash
+    const apiResponse = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
