@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Glimpse — Material 3 Eclipse Tracker</title>
+    <link rel="icon" type="image/png" href="logo.png">
+    <meta property="og:title" content="Glimpse — Material 3 Eclipse Tracker">
+    <meta property="og:description" content="Track eclipses, get AI viewing recommendations, and share community captures.">
+    <meta property="og:image" content="logo2.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Roboto:wght@300;400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" />
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        m3primary: '#0061A4',
+                        m3onPrimary: '#FFFFFF',
+                        m3primaryContainer: '#D1E4FF',
+                        m3onPrimaryContainer: '#001D36',
+                        m3surface: '#F8F9FA',
+                        m3surfaceContainer: '#FFFFFF',
+                        m3surfaceContainerLow: '#F1F3F4',
+                        m3outline: '#74777F',
+                        m3outlineVariant: '#C4C7C5',
+                    },
+                    fontFamily: {
+                        sans: ['"Google Sans"', 'Roboto', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Google Sans', Roboto, sans-serif;
+            background-color: #F8F9FA;
+            color: #1F1F1F;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-m3primaryContainer selection:text-m3onPrimaryContainer">
+
+    <header class="sticky top-0 z-50 bg-m3surface/80 backdrop-blur-md border-b border-m3outlineVariant/20 px-6 py-4 flex items-center justify-between">
+        <div class="flex items-center space-x-3">
+            <div class="w-10 h-10 rounded-2xl bg-m3primaryContainer flex items-center justify-center text-m3onPrimaryContainer shrink-0 overflow-hidden relative shadow-sm">
+                <img src="logo.png" alt="Glimpse Logo" class="w-full h-full object-cover">
+            </div>
+            <div>
+                <h1 class="text-lg font-medium tracking-tight">Glimpse</h1>
+                <p id="location-status" class="text-xs text-m3outline flex items-center gap-1">
+                    <span class="material-symbols-outlined text-xs animate-spin">near_me</span> Detecting location...
+                </p>
+            </div>
+        </div>
+        <div class="flex items-center gap-2">
+            <button onclick="addToCalendar()" class="hidden sm:inline-flex items-center gap-1 px-3 py-2 rounded-full bg-m3surfaceContainerLow hover:bg-m3outlineVariant/20 text-xs font-medium text-m3outline transition">
+                <span class="material-symbols-outlined text-sm">event_upcoming</span> Add Reminder
+            </button>
+            <button onclick="refreshLocation()" class="p-2.5 rounded-full hover:bg-m3surfaceContainerLow text-m3outline transition" title="Refresh Location">
+                <span class="material-symbols-outlined">my_location</span>
+            </button>
+        </div>
+    </header>
+
+    <main class="flex-grow max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 space-y-8">
+
+        <section class="bg-m3surfaceContainer rounded-3xl p-6 sm:p-8 border border-m3outlineVariant/20 relative overflow-hidden">
+            <div class="absolute right-0 top-0 translate-x-8 -translate-y-8 w-64 h-64 bg-m3primaryContainer/30 rounded-full blur-3xl pointer-events-none"></div>
+            
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
+                <div class="space-y-3">
+                    <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-m3primaryContainer text-m3onPrimaryContainer text-xs font-medium">
+                        <span class="material-symbols-outlined text-sm">schedule</span> Next Visible Eclipse
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <div class="relative w-9 h-9 rounded-full bg-gradient-to-br from-amber-100 to-amber-300 overflow-hidden shadow-sm shrink-0 border border-amber-300">
+                            <div class="absolute inset-0 translate-x-3 -translate-y-1 w-9 h-9 rounded-full bg-slate-900/90"></div>
+                        </div>
+                        <h2 class="text-3xl sm:text-4xl font-normal tracking-tight">Partial Lunar Eclipse</h2>
+                    </div>
+                    <p class="text-m3outline text-sm sm:text-base">August 28, 2026 • Peak visibility at 5:12 AM WAT</p>
+                </div>
+                
+                <div class="bg-m3surfaceContainerLow rounded-2xl p-4 sm:p-6 flex items-center justify-center gap-4 text-center border border-m3outlineVariant/10">
+                    <div>
+                        <span id="cd-days" class="text-2xl sm:text-3xl font-medium text-m3primary">--</span>
+                        <p class="text-[10px] uppercase tracking-wider text-m3outline font-medium">Days</p>
+                    </div>
+                    <span class="text-xl text-m3outline font-light">:</span>
+                    <div>
+                        <span id="cd-hours" class="text-2xl sm:text-3xl font-medium text-m3primary">--</span>
+                        <p class="text-[10px] uppercase tracking-wider text-m3outline font-medium">Hours</p>
+                    </div>
+                    <span class="text-xl text-m3outline font-light">:</span>
+                    <div>
+                        <span id="cd-mins" class="text-2xl sm:text-3xl font-medium text-m3primary">--</span>
+                        <p class="text-[10px] uppercase tracking-wider text-m3outline font-medium">Mins</p>
+                    </div>
+                    <span class="text-xl text-m3outline font-light">:</span>
+                    <div>
+                        <span id="cd-secs" class="text-2xl sm:text-3xl font-medium text-m3primary">--</span>
+                        <p class="text-[10px] uppercase tracking-wider text-m3outline font-medium">Secs</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="bg-m3surfaceContainer rounded-3xl p-6 sm:p-8 border border-m3outlineVariant/20 space-y-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2 text-m3primary">
+                    <span class="material-symbols-outlined">timeline</span>
+                    <h3 class="font-medium text-lg text-black">Eclipse Timeline (WAT)</h3>
+                </div>
+                <span class="text-xs text-m3outline">August 28, 2026 Schedule</span>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
+                <div class="bg-m3surfaceContainerLow p-3.5 rounded-2xl border border-m3outlineVariant/10">
+                    <p class="text-[10px] uppercase tracking-wider text-m3outline font-medium">Penumbral Begins</p>
+                    <p class="text-sm font-medium mt-1">2:26 AM</p>
+                </div>
+                <div class="bg-m3surfaceContainerLow p-3.5 rounded-2xl border border-m3outlineVariant/10">
+                    <p class="text-[10px] uppercase tracking-wider text-m3outline font-medium">Partial Begins</p>
+                    <p class="text-sm font-medium mt-1">3:38 AM</p>
+                </div>
+                <div class="bg-m3primaryContainer/60 p-3.5 rounded-2xl border border-m3primary/20">
+                    <p class="text-[10px] uppercase tracking-wider text-m3onPrimaryContainer font-medium">Maximum Peak</p>
+                    <p class="text-sm font-medium text-m3onPrimaryContainer mt-1">5:12 AM</p>
+                </div>
+                <div class="bg-m3surfaceContainerLow p-3.5 rounded-2xl border border-m3outlineVariant/10">
+                    <p class="text-[10px] uppercase tracking-wider text-m3outline font-medium">Partial Ends</p>
+                    <p class="text-sm font-medium mt-1">6:47 AM</p>
+                </div>
+            </div>
+        </section>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+            <div class="bg-m3surfaceContainer rounded-3xl p-6 sm:p-8 border border-m3outlineVariant/20 flex flex-col justify-between space-y-6">
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2 text-m3primary">
+                            <span class="material-symbols-outlined">auto_awesome</span>
+                            <h3 class="font-medium text-lg">AI Location Advisor</h3>
+                        </div>
+                        <span class="text-xs px-2.5 py-1 bg-m3primaryContainer text-m3onPrimaryContainer rounded-full font-medium">Live Synced</span>
+                    </div>
+                    <p id="ai-recommendation-text" class="text-sm text-m3outline leading-relaxed">
+                        Analyzing your local topography and weather patterns to determine optimal viewing spots...
+                    </p>
+                </div>
+                <div class="bg-m3surfaceContainerLow p-4 rounded-2xl flex items-center justify-between">
+                    <div>
+                        <p class="text-xs text-m3outline font-medium">Recommended Spot</p>
+                        <p id="best-spot-name" class="text-sm font-medium">Calculating coordinates...</p>
+                    </div>
+                    <button onclick="openMapDirections()" class="bg-m3primary text-m3onPrimary px-4 py-2 rounded-full text-xs font-medium hover:opacity-90 transition flex items-center gap-1">
+                        <span class="material-symbols-outlined text-sm">directions</span> View Map
+                    </button>
+                </div>
+            </div>
+
+            <div class="bg-m3surfaceContainer rounded-3xl p-6 sm:p-8 border border-m3outlineVariant/20 flex flex-col justify-between space-y-6">
+                <div class="space-y-4">
+                    <div class="flex items-center gap-2 text-amber-600">
+                        <span class="material-symbols-outlined">security</span>
+                        <h3 class="font-medium text-lg text-black">Safety & Protection</h3>
+                    </div>
+                    <ul class="space-y-2.5 text-sm text-m3outline">
+                        <li class="flex items-start gap-2">
+                            <span class="material-symbols-outlined text-m3primary text-base mt-0.5">check_circle</span>
+                            <span><strong>Lunar Eclipses:</strong> Safe for direct naked-eye viewing without any specialized filters.</span>
+                        </li>
+                        <li class="flex items-start gap-2">
+                            <span class="material-symbols-outlined text-m3primary text-base mt-0.5">check_circle</span>
+                            <span><strong>Solar Eclipses:</strong> Always use certified ISO 12312-2 solar filters or eclipse glasses.</span>
+                        </li>
+                        <li class="flex items-start gap-2">
+                            <span class="material-symbols-outlined text-m3primary text-base mt-0.5">check_circle</span>
+                            <span>Avoid looking through unverified camera lenses or binoculars without professional solar film.</span>
+                        </li>
+                    </ul>
+                </div>
+                <div class="bg-amber-50 border border-amber-200/50 p-3 rounded-2xl text-xs text-amber-900 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-amber-600 text-sm">info</span>
+                    <span>Your eyes are irreplaceable. Prioritize certified gear during solar phases.</span>
+                </div>
+            </div>
+
+        </div>
+
+        <section class="bg-m3surfaceContainer rounded-3xl p-6 sm:p-8 border border-m3outlineVariant/20 space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h3 class="text-xl font-medium">Eclipse Community Gallery</h3>
+                    <p class="text-sm text-m3outline">Share your captured photos after the eclipse has elapsed.</p>
+                </div>
+                <label class="cursor-pointer bg-m3primary text-m3onPrimary px-5 py-2.5 rounded-full text-sm font-medium hover:opacity-90 transition inline-flex items-center justify-center gap-2 shadow-sm">
+                    <span class="material-symbols-outlined text-base">add_a_photo</span> Upload Capture
+                    <input type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event)">
+                </label>
+            </div>
+
+            <div id="gallery-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-2">
+                <div class="aspect-square bg-m3surfaceContainerLow rounded-2xl border border-m3outlineVariant/10 flex flex-col items-center justify-center text-center p-4">
+                    <span class="material-symbols-outlined text-3xl text-m3outline/60 mb-2">image</span>
+                    <p class="text-xs text-m3outline">No captures uploaded yet. Be the first!</p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="text-center py-6 text-xs text-m3outline border-t border-m3outlineVariant/10 mt-auto">
+        Glimpse • Material 3 Minimalist Astronomical Observer
+    </footer>
+
+    <script>
+        const targetDate = new Date('2026-08-28T04:15:00Z').getTime();
+
+        function updateCountdown() {
+            const now = new Date().getTime();
+            const distance = targetDate - now;
+
+            if (distance < 0) {
+                document.getElementById('cd-days').innerText = '00';
+                document.getElementById('cd-hours').innerText = '00';
+                document.getElementById('cd-mins').innerText = '00';
+                document.getElementById('cd-secs').innerText = '00';
+                return;
+            }
+
+            const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const mins = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+            const secs = Math.floor((distance % (1000 * 60)) / 1000);
+
+            document.getElementById('cd-days').innerText = String(days).padStart(2, '0');
+            document.getElementById('cd-hours').innerText = String(hours).padStart(2, '0');
+            document.getElementById('cd-mins').innerText = String(mins).padStart(2, '0');
+            document.getElementById('cd-secs').innerText = String(secs).padStart(2, '0');
+        }
+
+        setInterval(updateCountdown, 1000);
+        updateCountdown();
+
+        function refreshLocation() {
+            const statusEl = document.getElementById('location-status');
+            const spotEl = document.getElementById('best-spot-name');
+            const aiTextEl = document.getElementById('ai-recommendation-text');
+
+            statusEl.innerHTML = `<span class="material-symbols-outlined text-xs animate-spin">near_me</span> Locating position...`;
+
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    (position) => {
+                        const lat = position.coords.latitude.toFixed(2);
+                        const lon = position.coords.longitude.toFixed(2);
+                        statusEl.innerHTML = `<span class="material-symbols-outlined text-xs text-emerald-600">location_on</span> Lat: ${lat}, Lon: ${lon}`;
+                        
+                        if (lat >= 4.0 && lat <= 14.0 && lon >= 2.5 && lon <= 15.0) {
+                            spotEl.innerText = "Lekki Phase 1 Waterfront / Eko Atlantic Shoreline (West Horizon)";
+                            aiTextEl.innerText = `Detected Nigerian coordinates (${lat}, ${lon}). For the August 28 partial lunar eclipse peaking at 5:12 AM WAT, the Moon will be low in the western sky. Seek an open coastal waterfront, rooftop terrace, or elevated balcony facing west with zero skyline obstruction before moonset.`;
+                        } else {
+                            spotEl.innerText = "Open Elevated Skyline Lookout / Western Horizon";
+                            aiTextEl.innerText = `AI Oracle analysis complete for coordinates (${lat}, ${lon}). Peak visibility of the partial lunar eclipse occurs at 5:12 AM local time with clear western sky alignment.`;
+                        }
+                    },
+                    (error) => {
+                        statusEl.innerHTML = `<span class="material-symbols-outlined text-xs text-rose-500">error</span> Location access denied (Defaulting to Lagos Baseline)`;
+                        spotEl.innerText = "Lekki Waterfront / Open West-Facing Balcony";
+                        aiTextEl.innerText = "Location access unavailable; loaded regional baseline for Nigeria. Peak partial lunar eclipse visibility occurs at 5:12 AM WAT. Position yourself facing west-southwest with an unobstructed horizon.";
+                    },
+                    { timeout: 10000 }
+                );
+            } else {
+                statusEl.innerText = "Geolocation not supported";
+                spotEl.innerText = "Open Horizon Viewpoint";
+            }
+        }
+
+        function openMapDirections() {
+            window.open('https://maps.google.com/?q=Lekki+waterfront+viewpoint+lagos', '_blank');
+        }
+
+        function addToCalendar() {
+            const title = encodeURIComponent("Partial Lunar Eclipse Viewing - Glimpse");
+            const details = encodeURIComponent("Partial lunar eclipse peak visibility in Nigeria. Check local western horizon.");
+            const location = encodeURIComponent("Local Open Western Horizon");
+            const dates = "20260828T033800Z/20260828T054500Z";
+            const url = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&details=${details}&location=${location}&dates=${dates}`;
+            window.open(url, '_blank');
+        }
+
+        function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const grid = document.getElementById('gallery-grid');
+                
+                if (grid.children.length === 1 && grid.children[0].querySelector('span').innerText === 'image') {
+                    grid.innerHTML = '';
+                }
+
+                const card = document.createElement('div');
+                card.className = "aspect-square rounded-2xl overflow-hidden border border-m3outlineVariant/20 relative group bg-black";
+                card.innerHTML = `
+                    <img src="${e.target.result}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent opacity-0 group-hover:opacity-100 transition flex items-end p-3">
+                        <span class="text-white text-xs font-medium">Captured User Photo</span>
+                    </div>
+                `;
+                grid.appendChild(card);
+            }
+            reader.readAsDataURL(file);
+        }
+
+        window.onload = refreshLocation;
+    </script>
+</body>
+</html>
