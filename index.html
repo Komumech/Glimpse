@@ -72,7 +72,8 @@
 
     <main class="flex-grow max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 space-y-8">
 
-        <section class="bg-m3surfaceContainer rounded-3xl p-6 sm:p-8 border border-m3outlineVariant/20 relative overflow-hidden">
+        <!-- Countdown & Next Eclipse Section -->
+        <section class="bg-m3surfaceContainer rounded-3xl p-6 sm:p-8 border border-m3outlineVariant/20 relative overflow-hidden shadow-sm">
             <div class="absolute right-0 top-0 translate-x-8 -translate-y-8 w-64 h-64 bg-m3primaryContainer/30 rounded-full blur-3xl pointer-events-none"></div>
             
             <div class="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
@@ -113,38 +114,57 @@
             </div>
         </section>
 
-        <section class="bg-m3surfaceContainer rounded-3xl p-6 sm:p-8 border border-m3outlineVariant/20 space-y-4">
-            <div class="flex items-center justify-between">
+        <!-- Live Orbital Alignment & Telemetry Card -->
+        <section class="bg-m3surfaceContainer rounded-3xl p-6 sm:p-8 border border-m3outlineVariant/20 space-y-6 shadow-sm">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div class="flex items-center gap-2 text-m3primary">
-                    <span class="material-symbols-outlined">timeline</span>
-                    <h3 class="font-medium text-lg text-black">Eclipse Timeline (WAT)</h3>
+                    <span class="material-symbols-outlined">orbit</span>
+                    <h3 class="font-medium text-lg text-black">Real-Time Orbital Alignment</h3>
                 </div>
-                <span class="text-xs text-m3outline">August 28, 2026 Schedule</span>
+                <span class="text-xs px-2.5 py-1 bg-m3primaryContainer text-m3onPrimaryContainer rounded-full font-medium">Syzygy Live Simulation</span>
             </div>
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
-                <div class="bg-m3surfaceContainerLow p-3.5 rounded-2xl border border-m3outlineVariant/10">
-                    <p class="text-[10px] uppercase tracking-wider text-m3outline font-medium">Penumbral Begins</p>
-                    <p class="text-sm font-medium mt-1">2:26 AM</p>
+
+            <!-- Side-by-Side: Responsive Aspect-Locked Canvas & Telemetry Panel -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-center">
+                
+                <!-- Canvas Container with M3 Aspect Ratio Lock -->
+                <div class="lg:col-span-2 bg-slate-950 rounded-2xl overflow-hidden relative shadow-inner border border-m3outlineVariant/10 flex flex-col items-center justify-center p-4">
+                    <canvas id="eclipseCanvas" class="w-full aspect-[2/1] block"></canvas>
+                    <div class="absolute bottom-2.5 left-4 right-4 flex justify-between text-[10px] text-slate-400 font-medium uppercase tracking-wider">
+                        <span>Sun</span>
+                        <span>Earth (Shadow Cone)</span>
+                        <span>Moon Position</span>
+                    </div>
                 </div>
-                <div class="bg-m3surfaceContainerLow p-3.5 rounded-2xl border border-m3outlineVariant/10">
-                    <p class="text-[10px] uppercase tracking-wider text-m3outline font-medium">Partial Begins</p>
-                    <p class="text-sm font-medium mt-1">3:38 AM</p>
+
+                <!-- Telemetry & Coordinates (Grey Text) -->
+                <div class="bg-m3surfaceContainerLow rounded-2xl p-4 sm:p-5 border border-m3outlineVariant/10 space-y-3 font-mono text-xs">
+                    <p class="text-xs font-sans font-medium text-black border-b border-m3outlineVariant/20 pb-2">Orbital Telemetry</p>
+                    <div class="flex justify-between">
+                        <span class="text-m3outline">Phase Angle:</span>
+                        <span id="telemetry-angle" class="text-m3outline">--°</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-m3outline">Shadow Alignment:</span>
+                        <span id="telemetry-alignment" class="text-m3outline">--%</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-m3outline">Earth-Moon Dist:</span>
+                        <span class="text-m3outline">384,400 km</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-m3outline">Target Date:</span>
+                        <span class="text-m3outline">Aug 28, 2026</span>
+                    </div>
                 </div>
-                <div class="bg-m3primaryContainer/60 p-3.5 rounded-2xl border border-m3primary/20">
-                    <p class="text-[10px] uppercase tracking-wider text-m3onPrimaryContainer font-medium">Maximum Peak</p>
-                    <p class="text-sm font-medium text-m3onPrimaryContainer mt-1">5:12 AM</p>
-                </div>
-                <div class="bg-m3surfaceContainerLow p-3.5 rounded-2xl border border-m3outlineVariant/10">
-                    <p class="text-[10px] uppercase tracking-wider text-m3outline font-medium">Partial Ends</p>
-                    <p class="text-sm font-medium mt-1">6:47 AM</p>
-                </div>
+
             </div>
         </section>
 
+        <!-- Location & Recommendation Grid -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
 
-            <!-- Location & Spot Recommendation Card -->
-            <div class="bg-m3surfaceContainer rounded-3xl p-6 sm:p-8 border border-m3outlineVariant/20 flex flex-col justify-between space-y-6">
+            <div class="bg-m3surfaceContainer rounded-3xl p-6 sm:p-8 border border-m3outlineVariant/20 flex flex-col justify-between space-y-6 shadow-sm">
                 <div class="space-y-4">
                     <div class="flex items-center justify-between">
                         <div class="flex items-center gap-2 text-m3primary">
@@ -162,14 +182,13 @@
                         <p class="text-xs text-m3outline font-medium">Suggested Spot Type</p>
                         <p id="best-spot-title" class="text-sm font-medium">Finding spot...</p>
                     </div>
-                    <button onclick="openMapDirections()" class="bg-m3primary text-m3onPrimary px-4 py-2 rounded-full text-xs font-medium hover:opacity-90 transition flex items-center gap-1">
+                    <button onclick="openMapDirections()" class="bg-m3primary text-m3onPrimary px-4 py-2 rounded-full text-xs font-medium hover:opacity-90 transition flex items-center gap-1 shadow-sm">
                         <span class="material-symbols-outlined text-sm">directions</span> View Map
                     </button>
                 </div>
             </div>
 
-            <!-- Safety Guidelines Card -->
-            <div class="bg-m3surfaceContainer rounded-3xl p-6 sm:p-8 border border-m3outlineVariant/20 flex flex-col justify-between space-y-6">
+            <div class="bg-m3surfaceContainer rounded-3xl p-6 sm:p-8 border border-m3outlineVariant/20 flex flex-col justify-between space-y-6 shadow-sm">
                 <div class="space-y-4">
                     <div class="flex items-center gap-2 text-amber-600">
                         <span class="material-symbols-outlined">security</span>
@@ -184,10 +203,6 @@
                             <span class="material-symbols-outlined text-m3primary text-base mt-0.5">check_circle</span>
                             <span><strong>Solar Eclipses:</strong> Always use certified ISO 12312-2 solar filters or eclipse glasses.</span>
                         </li>
-                        <li class="flex items-start gap-2">
-                            <span class="material-symbols-outlined text-m3primary text-base mt-0.5">check_circle</span>
-                            <span>Avoid looking through unverified camera lenses or binoculars without professional solar film.</span>
-                        </li>
                     </ul>
                 </div>
                 <div class="bg-amber-50 border border-amber-200/50 p-3 rounded-2xl text-xs text-amber-900 flex items-center gap-2">
@@ -198,7 +213,8 @@
 
         </div>
 
-        <section class="bg-m3surfaceContainer rounded-3xl p-6 sm:p-8 border border-m3outlineVariant/20 space-y-6">
+        <!-- Community Gallery Section -->
+        <section class="bg-m3surfaceContainer rounded-3xl p-6 sm:p-8 border border-m3outlineVariant/20 space-y-6 shadow-sm">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                     <h3 class="text-xl font-medium">Eclipse Community Gallery</h3>
@@ -216,7 +232,7 @@
 
     </main>
 
-    <!-- Crop & Details Modal -->
+    <!-- Crop Modal -->
     <div id="crop-modal" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden flex items-center justify-center p-4">
         <div class="bg-m3surfaceContainer rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl border border-m3outlineVariant/25 max-h-[90vh] overflow-y-auto">
             <div class="flex items-center justify-between">
@@ -293,21 +309,161 @@
         setInterval(updateCountdown, 1000);
         updateCountdown();
 
-        // Direct local spot calculator (No backend or AI required)
+        // Responsive Aspect-Locked Orbital Canvas Simulator with Real-Time Date & Shadow Logic
+        function initEclipseCanvas() {
+            const canvas = document.getElementById('eclipseCanvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+
+            function resizeCanvas() {
+                const dpr = window.devicePixelRatio || 1;
+                const rect = canvas.getBoundingClientRect();
+                canvas.width = rect.width * dpr;
+                canvas.height = rect.height * dpr;
+                ctx.scale(dpr, dpr);
+            }
+
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+
+            function draw() {
+                const rect = canvas.getBoundingClientRect();
+                const width = rect.width;
+                const height = rect.height;
+                
+                if (width === 0 || height === 0) {
+                    requestAnimationFrame(draw);
+                    return;
+                }
+
+                ctx.clearRect(0, 0, width, height);
+                const centerY = height / 2;
+
+                // 1. Sun glow (Left)
+                const sunX = -15;
+                const sunRadius = height * 0.25;
+                const sunGradient = ctx.createRadialGradient(sunX, centerY, 5, sunX, centerY, sunRadius);
+                sunGradient.addColorStop(0, 'rgba(251, 191, 36, 0.85)');
+                sunGradient.addColorStop(1, 'rgba(251, 191, 36, 0)');
+                ctx.fillStyle = sunGradient;
+                ctx.beginPath();
+                ctx.arc(sunX, centerY, sunRadius, 0, Math.PI * 2);
+                ctx.fill();
+
+                // 2. Earth & Shadow Cone
+                const earthX = width * 0.35;
+                const earthRadius = Math.max(12, height * 0.1);
+
+                // Penumbra
+                ctx.fillStyle = 'rgba(148, 163, 184, 0.07)';
+                ctx.beginPath();
+                ctx.moveTo(earthX, centerY - earthRadius);
+                ctx.lineTo(width, centerY - (height * 0.4));
+                ctx.lineTo(width, centerY + (height * 0.4));
+                ctx.lineTo(earthX, centerY + earthRadius);
+                ctx.closePath();
+                ctx.fill();
+
+                // Umbra shadow cone
+                ctx.fillStyle = 'rgba(30, 41, 59, 0.45)';
+                ctx.beginPath();
+                ctx.moveTo(earthX, centerY - earthRadius / 2);
+                ctx.lineTo(width, centerY - (height * 0.15));
+                ctx.lineTo(width, centerY + (height * 0.15));
+                ctx.lineTo(earthX, centerY + earthRadius / 2);
+                ctx.closePath();
+                ctx.fill();
+
+                // Earth Sphere
+                const earthGrad = ctx.createRadialGradient(earthX - 4, centerY - 4, 2, earthX, centerY, earthRadius);
+                earthGrad.addColorStop(0, '#38bdf8');
+                earthGrad.addColorStop(0.7, '#0284c7');
+                earthGrad.addColorStop(1, '#0f172a');
+                ctx.fillStyle = earthGrad;
+                ctx.beginPath();
+                ctx.arc(earthX, centerY, earthRadius, 0, Math.PI * 2);
+                ctx.fill();
+
+                // 3. Real-time Moon Position (Tracking from Aug 20 to Aug 28 peak)
+                const startDate = new Date('2026-08-20T00:00:00Z').getTime();
+                const peakDate = new Date('2026-08-28T04:15:00Z').getTime();
+                const now = new Date().getTime();
+                const totalDuration = peakDate - startDate;
+                const elapsed = now - startDate;
+                const progress = Math.min(Math.max(elapsed / totalDuration, 0), 1);
+
+                // Moon smoothly approaches alignment centerline as progress goes from 0 to 1
+                const maxOffset = height * 0.25;
+                const moonY = centerY + Math.sin(progress * Math.PI * 0.5 + Math.PI * 0.5) * maxOffset;
+                const moonX = width * 0.72;
+                const moonRadius = earthRadius * 0.45;
+
+                // Orbit path dashed line
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+                ctx.lineWidth = 1;
+                ctx.setLineDash([3, 3]);
+                ctx.beginPath();
+                ctx.moveTo(moonX, centerY - (height * 0.3));
+                ctx.lineTo(moonX, centerY + (height * 0.3));
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                // Moon Base (Fully illuminated full moon sphere)
+                const moonGrad = ctx.createRadialGradient(moonX - 2, moonY - 2, 1, moonX, moonY, moonRadius);
+                moonGrad.addColorStop(0, '#e2e8f0');
+                moonGrad.addColorStop(1, '#64748b');
+                ctx.fillStyle = moonGrad;
+                ctx.beginPath();
+                ctx.arc(moonX, moonY, moonRadius, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Conditional Eclipse Shadow: Only apply shadow overlay if moon is inside the umbra cone width
+                const umbraHalfHeightAtMoon = height * 0.12; 
+                const distanceFromCenter = Math.abs(moonY - centerY);
+
+                if (distanceFromCenter < (umbraHalfHeightAtMoon + moonRadius)) {
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.arc(moonX, moonY, moonRadius, 0, Math.PI * 2);
+                    ctx.clip();
+
+                    const earthShadowRadius = moonRadius * 3.2;
+                    ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+                    ctx.beginPath();
+                    ctx.arc(moonX - (moonY - centerY) * 0.8, centerY + (moonY - centerY) * 0.3, earthShadowRadius, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                }
+
+                // Update Telemetry Text dynamically
+                const alignmentPct = (Math.max(0, (1 - distanceFromCenter / (height * 0.25))) * 100).toFixed(0);
+                const angleDeg = (180 + (moonY - centerY) * 0.1).toFixed(1);
+                
+                const angleEl = document.getElementById('telemetry-angle');
+                const alignmentEl = document.getElementById('telemetry-alignment');
+                if (angleEl) angleEl.innerText = `${angleDeg}°`;
+                if (alignmentEl) alignmentEl.innerText = `${alignmentPct}%`;
+
+                requestAnimationFrame(draw);
+            }
+
+            draw();
+        }
+
+        // Spot recommendation logic
         function updateSpotRecommendation(lat, lon) {
             const spotTitleEl = document.getElementById('best-spot-title');
             const spotTextEl = document.getElementById('recommendation-text');
 
-            // Determine optimal viewing advice based on user latitude/longitude
             let spotType = "Open Western Horizon Viewpoint";
-            let advice = `Coordinates (${lat}°, ${lon}°): For the August 28, 2026 partial lunar eclipse peaking at 5:12 AM WAT, find an elevated spot facing west-southwest with an unobstructed line of sight to the low horizon.`;
+            let advice = `Coordinates (${lat}°, ${lon}°): For the August 28, 2026 partial lunar eclipse peaking at 5:12 AM WAT, find an elevated spot facing west-southwest with an unobstructed line of sight.`;
 
             if (lat > 40) {
                 spotType = "Elevated Western Vantage Point";
                 advice = `Coordinates (${lat}°, ${lon}°): At your northern latitude, the moon will set low during early twilight. Choose a high roof, hill, or open field facing West.`;
             } else if (lat < -10) {
                 spotType = "Clear South-Western Horizon";
-                advice = `Coordinates (${lat}°, ${lon}°): Look toward the south-western horizon away from city lights around 5:12 AM WAT for the best partial shadow visibility.`;
+                advice = `Coordinates (${lat}°, ${lon}°): Look toward the south-western horizon away from city lights around 5:12 AM WAT for optimal shadow visibility.`;
             } else {
                 spotType = "Coastal Waterfront or Open Skyline";
                 advice = `Coordinates (${lat}°, ${lon}°): Head to a beach, waterfront promenade, or open field facing West to get a clear view as the moon dips near the horizon.`;
@@ -319,7 +475,6 @@
 
         function refreshLocation() {
             const statusEl = document.getElementById('location-status');
-
             statusEl.innerHTML = `<span class="material-symbols-outlined text-xs animate-spin">near_me</span> Checking coordinates...`;
 
             if (navigator.geolocation) {
@@ -332,7 +487,7 @@
                     },
                     (error) => {
                         statusEl.innerHTML = `<span class="material-symbols-outlined text-xs text-m3outline">location_off</span> Default location (Lagos)`;
-                        updateSpotRecommendation(6.52, 3.38); // Fallback coordinates
+                        updateSpotRecommendation(6.52, 3.38);
                     },
                     { timeout: 8000, enableHighAccuracy: true }
                 );
@@ -373,14 +528,8 @@
                 imageEl.src = e.target.result;
                 document.getElementById('crop-modal').classList.remove('hidden');
 
-                if (cropper) {
-                    cropper.destroy();
-                }
-                cropper = new Cropper(imageEl, {
-                    aspectRatio: 1,
-                    viewMode: 1,
-                    autoCropArea: 1,
-                });
+                if (cropper) cropper.destroy();
+                cropper = new Cropper(imageEl, { aspectRatio: 1, viewMode: 1, autoCropArea: 1 });
             };
             reader.readAsDataURL(file);
             event.target.value = ''; 
@@ -388,29 +537,19 @@
 
         function closeCropModal() {
             document.getElementById('crop-modal').classList.add('hidden');
-            if (cropper) {
-                cropper.destroy();
-                cropper = null;
-            }
+            if (cropper) { cropper.destroy(); cropper = null; }
             document.getElementById('post-author').value = '';
             document.getElementById('post-location').value = '';
         }
 
         async function saveCroppedCapture() {
             if (!cropper) return;
-
             const authorName = document.getElementById('post-author').value.trim() || 'Anonymous Observer';
             const locationTag = document.getElementById('post-location').value.trim();
-
-            const canvas = cropper.getCroppedCanvas({
-                width: 800,
-                height: 800,
-            });
-
+            const canvas = cropper.getCroppedCanvas({ width: 800, height: 800 });
             const croppedBase64 = canvas.toDataURL('image/jpeg', 0.85);
 
             closeCropModal();
-
             const uploadBtnLabel = document.querySelector('label.cursor-pointer');
             const originalText = uploadBtnLabel.innerHTML;
             uploadBtnLabel.innerHTML = `<span class="material-symbols-outlined text-base animate-spin">progress_activity</span> Publishing...`;
@@ -418,14 +557,8 @@
             try {
                 const { error } = await supabaseClient
                     .from('captures')
-                    .insert([{ 
-                        image_data: croppedBase64,
-                        author_name: authorName,
-                        location_tag: locationTag
-                    }]);
-
+                    .insert([{ image_data: croppedBase64, author_name: authorName, location_tag: locationTag }]);
                 if (error) throw error;
-
                 loadGallery();
             } catch (err) {
                 console.error("Upload error:", err);
@@ -440,11 +573,7 @@
             if (!supabaseClient) return;
 
             try {
-                const { error } = await supabaseClient
-                    .from('captures')
-                    .delete()
-                    .eq('id', id);
-
+                const { error } = await supabaseClient.from('captures').delete().eq('id', id);
                 if (error) throw error;
                 loadGallery();
             } catch (err) {
@@ -463,13 +592,8 @@
             }
 
             try {
-                const { data, error } = await supabaseClient
-                    .from('captures')
-                    .select('*')
-                    .order('created_at', { ascending: false });
-
+                const { data, error } = await supabaseClient.from('captures').select('*').order('created_at', { ascending: false });
                 if (error) throw error;
-
                 grid.innerHTML = '';
 
                 if (!data || data.length === 0) {
@@ -481,7 +605,6 @@
                     const card = document.createElement('div');
                     card.className = "aspect-square rounded-2xl overflow-hidden border border-m3outlineVariant/20 relative group bg-black";
                     const author = item.author_name || 'Anonymous Observer';
-                    
                     card.innerHTML = `
                         <img src="${item.image_data}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
                         <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition flex flex-col justify-end p-4 text-white">
@@ -503,6 +626,7 @@
         window.onload = function() {
             refreshLocation();
             loadGallery();
+            initEclipseCanvas();
         };
     </script>
 </body>

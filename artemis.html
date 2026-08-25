@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Artemis II: High-Fidelity Physics & Aerodynamics</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" />
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cannon.js/0.6.2/cannon.min.js"></script>
+
+    <style>
+        :root {
+            --md-sys-color-primary: #D0BCFF;
+            --md-sys-color-on-primary: #381E72;
+            --md-sys-color-primary-container: #4F378B;
+            --md-sys-color-surface: #121216;
+            --md-sys-color-on-surface: #E6E1E5;
+            --md-sys-color-surface-container: #1D1B20;
+            --md-sys-color-surface-variant: #2B2930;
+            --md-sys-color-outline: #938F99;
+            --md-sys-color-error: #F2B8B5;
+            --md-sys-color-error-container: #8C1D18;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Roboto', sans-serif; }
+        body { background-color: var(--md-sys-color-surface); color: var(--md-sys-color-on-surface); display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+        header { background-color: var(--md-sys-color-surface-container); padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--md-sys-color-surface-variant); z-index: 10; }
+        header h1 { font-size: 1.15rem; font-weight: 500; display: flex; align-items: center; gap: 10px; }
+        .workspace { display: flex; flex: 1; overflow: hidden; position: relative; }
+        aside { width: 360px; background-color: var(--md-sys-color-surface-container); padding: 16px; display: flex; flex-direction: column; gap: 12px; border-right: 1px solid var(--md-sys-color-surface-variant); z-index: 10; overflow-y: auto; }
+        .card { background: var(--md-sys-color-surface-variant); padding: 14px; border-radius: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.2); }
+        .card h3 { font-size: 0.9rem; margin-bottom: 8px; color: var(--md-sys-color-primary); display: flex; align-items: center; gap: 6px; font-weight: 500; }
+        .stat-row { display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 6px; }
+        .slider-group { margin-top: 8px; }
+        .slider-group label { font-size: 0.8rem; display: flex; justify-content: space-between; margin-bottom: 4px; }
+        input[type="range"] { width: 100%; accent-color: var(--md-sys-color-primary); cursor: pointer; }
+        .log-container { background: #0B0A0E; color: #C3C7CF; font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; padding: 10px; border-radius: 8px; height: 120px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; border: 1px solid var(--md-sys-color-surface-variant); }
+        .log-entry { border-bottom: 1px dashed rgba(255,255,255,0.08); padding-bottom: 2px; }
+        .log-error { color: var(--md-sys-color-error); }
+        .log-success { color: #8EFA9D; }
+        .m3-btn { background-color: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); border: none; padding: 10px 16px; border-radius: 20px; font-weight: 500; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; }
+        .m3-btn:hover { opacity: 0.9; }
+        .m3-btn-secondary { background-color: var(--md-sys-color-primary-container); color: var(--md-sys-color-primary); }
+        .m3-btn-error { background-color: var(--md-sys-color-error-container); color: var(--md-sys-color-error); }
+        .viewport-container { flex: 1; position: relative; background: #07070B; }
+        canvas { display: block; width: 100%; height: 100%; }
+        .overlay-banner { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); background: rgba(29, 27, 32, 0.9); color: var(--md-sys-color-on-surface); padding: 8px 16px; border-radius: 20px; font-size: 0.85rem; backdrop-filter: blur(6px); border: 1px solid var(--md-sys-color-surface-variant); pointer-events: none; text-align: center; box-shadow: 0 4px 12px rgba(0,0,0,0.4); }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>
+            <span class="material-symbols-outlined" style="color: var(--md-sys-color-primary);">rocket_launch</span>
+            Artemis II: High-Fidelity Atmosphere
+        </h1>
+        <div id="mission-status" style="font-weight: 500; font-size: 0.9rem; color: var(--md-sys-color-primary);">Status: Pad Secured</div>
+    </header>
+
+    <div class="workspace">
+        <aside>
+            <div class="card">
+                <h3><span class="material-symbols-outlined" style="font-size:18px;">analytics</span> 3D Telemetry</h3>
+                <div class="stat-row"><span>Altitude:</span> <span id="stat-alt">0.0 m</span></div>
+                <div class="stat-row"><span>Velocity:</span> <span id="stat-vel">0.0 m/s</span></div>
+                <div class="stat-row"><span>Mach No:</span> <span id="stat-mach">0.00</span></div>
+                <div class="stat-row"><span>Dynamic Press (q):</span> <span id="stat-q">0.0 kPa</span></div>
+                <div class="stat-row"><span>Drag Coeff (Cd):</span> <span id="stat-cd">0.40</span></div>
+            </div>
+
+            <div class="card">
+                <h3><span class="material-symbols-outlined" style="font-size:18px;">thermostat</span> Environment & Mass</h3>
+                <div class="stat-row"><span>Air Density:</span> <span id="stat-rho">1.22 kg/m³</span></div>
+                <div class="stat-row"><span>Ambient Temp:</span> <span id="stat-temp">15.0 °C</span></div>
+                <div class="stat-row"><span>Ambient Press:</span> <span id="stat-press">101.3 kPa</span></div>
+                <div class="stat-row"><span>Vehicle Mass:</span> <span id="stat-mass">2000 kg</span></div>
+            </div>
+
+            <div class="card">
+                <h3><span class="material-symbols-outlined" style="font-size:18px;">tune</span> Fin Optimization</h3>
+                <p style="font-size: 0.75rem; color: var(--md-sys-color-outline); margin-bottom: 6px;">Adjust fin span. Counteracts crosswinds at high velocities.</p>
+                <div class="slider-group">
+                    <label>Fin Span (Radius): <span id="val-span">2.0m</span></label>
+                    <input type="range" id="slider-span" min="1" max="4" step="0.1" value="2.0" oninput="updateFinGeometry()">
+                </div>
+            </div>
+
+            <div class="card" style="flex:1; display:flex; flex-direction:column;">
+                <h3><span class="material-symbols-outlined" style="font-size:18px;">terminal</span> Logs</h3>
+                <div class="log-container" id="log-terminal">
+                    <div class="log-entry">[00:00] Physics Engine Initialized. Standard Atmosphere Model loaded.</div>
+                </div>
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+                <button class="m3-btn" id="action-btn" onclick="toggleLaunch()">
+                    <span class="material-symbols-outlined">play_arrow</span> Ignite Engines
+                </button>
+                <button class="m3-btn m3-btn-secondary" onclick="resetSimulation()">
+                    <span class="material-symbols-outlined">restart_alt</span> Reset Pad
+                </button>
+            </div>
+        </aside>
+
+        <div class="viewport-container" id="canvas-container">
+            <div class="overlay-banner" id="banner-text">
+                Programmatically generated meshes ready. Click Ignite Engines for Liftoff.
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color('#07070B');
+        
+        const camera = new THREE.PerspectiveCamera(60, container.clientWidth / container.clientHeight, 0.1, 10000);
+        camera.position.set(0, 15, 30);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(container.clientWidth, container.clientHeight);
+        renderer.shadowMap.enabled = true;
+        container.appendChild(renderer.domElement);
+
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.4);
+        scene.add(ambientLight);
+        const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+        dirLight.position.set(50, 100, 50);
+        dirLight.castShadow = true;
+        scene.add(dirLight);
+
+        const world = new CANNON.World();
+        world.gravity.set(0, -9.80665, 0); 
+        world.broadphase = new CANNON.NaiveBroadphase();
+        world.solver.iterations = 10;
+
+        const groundBody = new CANNON.Body({ mass: 0 });
+        groundBody.addShape(new CANNON.Plane());
+        groundBody.quaternion.setFromAxisAngle(new CANNON.Vec3(1, 0, 0), -Math.PI / 2);
+        world.addBody(groundBody);
+
+        const groundMesh = new THREE.Mesh(
+            new THREE.PlaneGeometry(5000, 5000),
+            new THREE.MeshStandardMaterial({ color: '#2B2930', roughness: 0.8 })
+        );
+        groundMesh.rotation.x = -Math.PI / 2;
+        groundMesh.receiveShadow = true;
+        scene.add(groundMesh);
+
+        let rocketBody, rocketGroup, exhaustLight;
+        let isLaunched = false, isCrashed = false;
+        let finSpanValue = 2.0;
+
+        // Physical Constants
+        const R = 287.058; 
+        const g0 = 9.80665; 
+        const gamma = 1.4;
+        const dryMass = 500;
+        let fuelMass = 1500;
+        const massFlowRate = 50; 
+        const thrustSL = 60000; 
+        const thrustVac = 72000; 
+        const crossSection = Math.PI * 1 * 1; 
+
+        function buildRocket(span) {
+            if (rocketBody) world.removeBody(rocketBody);
+            if (rocketGroup) scene.remove(rocketGroup);
+
+            rocketBody = new CANNON.Body({ mass: 0, position: new CANNON.Vec3(0, 6, 0) });
+            rocketBody.addShape(new CANNON.Box(new CANNON.Vec3(1, 6, 1)));
+            rocketBody.angularDamping = 0.1 + (span * 0.2); 
+            world.addBody(rocketBody);
+
+            rocketGroup = new THREE.Group();
+            
+            const coreMesh = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 10, 16), new THREE.MeshStandardMaterial({ color: '#C86424' }));
+            coreMesh.castShadow = true;
+            rocketGroup.add(coreMesh);
+
+            const capsuleMesh = new THREE.Mesh(new THREE.ConeGeometry(1, 2, 16), new THREE.MeshStandardMaterial({ color: '#E6E1E5' }));
+            capsuleMesh.position.y = 6;
+            capsuleMesh.castShadow = true;
+            rocketGroup.add(capsuleMesh);
+
+            for(let i=0; i<4; i++) {
+                const fin = new THREE.Mesh(new THREE.BoxGeometry(span, 2, 0.1), new THREE.MeshStandardMaterial({ color: '#D0BCFF' }));
+                fin.position.y = -4;
+                fin.rotation.y = (Math.PI / 2) * i;
+                fin.position.x = Math.cos(fin.rotation.y) * (span/2 + 0.5);
+                fin.position.z = Math.sin(-fin.rotation.y) * (span/2 + 0.5);
+                fin.castShadow = true;
+                rocketGroup.add(fin);
+            }
+
+            const exhaustMesh = new THREE.Mesh(new THREE.ConeGeometry(0.8, 4, 16), new THREE.MeshBasicMaterial({ color: '#FFAA00', transparent: true, opacity: 0.8 }));
+            exhaustMesh.position.y = -7;
+            exhaustMesh.rotation.x = Math.PI;
+            exhaustMesh.name = "exhaust";
+            exhaustMesh.visible = false;
+            rocketGroup.add(exhaustMesh);
+
+            exhaustLight = new THREE.PointLight(0xff5500, 0, 20);
+            exhaustLight.position.y = -6;
+            rocketGroup.add(exhaustLight);
+
+            scene.add(rocketGroup);
+        }
+
+        buildRocket(finSpanValue);
+
+        window.addEventListener('resize', () => {
+            camera.aspect = container.clientWidth / container.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(container.clientWidth, container.clientHeight);
+        });
+
+        function logMessage(text, type = 'normal') {
+            const terminal = document.getElementById('log-terminal');
+            const timeStr = new Date().toLocaleTimeString();
+            let className = type === 'error' ? 'log-error' : (type === 'success' ? 'log-success' : '');
+            terminal.innerHTML += `<div class="log-entry ${className}">[${timeStr}] ${text}</div>`;
+            terminal.scrollTop = terminal.scrollHeight;
+        }
+
+        window.updateFinGeometry = function() {
+            if (isLaunched || isCrashed) return;
+            finSpanValue = parseFloat(document.getElementById('slider-span').value);
+            document.getElementById('val-span').innerText = finSpanValue.toFixed(1) + 'm';
+            buildRocket(finSpanValue);
+        }
+
+        window.toggleLaunch = function() {
+            if (isCrashed) { window.location.reload(); return; }
+            if (!isLaunched) {
+                isLaunched = true;
+                rocketBody.mass = dryMass + fuelMass;
+                rocketBody.updateMassProperties();
+                rocketGroup.getObjectByName("exhaust").visible = true;
+                exhaustLight.intensity = 2;
+                
+                const btn = document.getElementById('action-btn');
+                btn.innerHTML = '<span class="material-symbols-outlined">stop</span> Abort Flight';
+                btn.className = 'm3-btn m3-btn-error';
+                document.getElementById('mission-status').innerText = 'Status: Ascent & Aerodynamics Active';
+                document.getElementById('banner-text').innerText = 'Ignition! Calculating Standard Atmosphere Physics...';
+                logMessage('Main engines firing. Real-time mass depletion active.', 'success');
+            } else {
+                window.location.reload();
+            }
+        }
+        
+        window.resetSimulation = function() { window.location.reload(); }
+
+        function triggerCrash() {
+            if (isCrashed) return;
+            isCrashed = true; isLaunched = false;
+            rocketGroup.getObjectByName("exhaust").visible = false;
+            exhaustLight.intensity = 0;
+            document.getElementById('mission-status').innerText = 'Status: IMPACT';
+            document.getElementById('banner-text').innerText = 'CRITICAL: Aerodynamic torque exceeded structural limits.';
+            const btn = document.getElementById('action-btn');
+            btn.innerHTML = '<span class="material-symbols-outlined">restart_alt</span> Reset Pad';
+            btn.className = 'm3-btn';
+            logMessage('STRUCTURAL FAILURE: Rocket flipped due to dynamic pressure.', 'error');
+        }
+
+        rocketBody.addEventListener("collide", (e) => {
+            if (isLaunched && e.body === groundBody) triggerCrash();
+        });
+
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const dt = clock.getDelta();
+            const time = clock.getElapsedTime();
+
+            world.step(1 / 60, dt, 3);
+
+            if (rocketGroup && rocketBody) {
+                rocketGroup.position.copy(rocketBody.position);
+                rocketGroup.quaternion.copy(rocketBody.quaternion);
+            }
+
+            if (isLaunched && !isCrashed) {
+                const altitude = Math.max(0, rocketBody.position.y - 6);
+                const velocity = rocketBody.velocity.length();
+
+                // 1. Atmosphere Thermodynamics
+                let temp = 288.15;
+                let press = 101325;
+                if (altitude < 11000) {
+                    temp = 288.15 - 0.0065 * altitude;
+                    press = 101325 * Math.pow(temp / 288.15, 5.25588);
+                } else {
+                    temp = 216.65;
+                    press = 22632 * Math.exp(-g0 * (altitude - 11000) / (R * 216.65));
+                }
+                const rho = press / (R * temp);
+                const speedOfSound = Math.sqrt(gamma * R * temp);
+                const mach = velocity / speedOfSound;
+
+                // 2. Drag & Transonic Coefficient
+                let cd = 0.4;
+                if (mach > 0.8 && mach < 1.2) { cd = 0.4 + (mach - 0.8) * 1.5; }
+                else if (mach >= 1.2) { cd = Math.max(0.35, 1.0 - (mach - 1.2) * 0.4); }
+
+                const dynamicPressure = 0.5 * rho * (velocity * velocity);
+                const dragForce = dynamicPressure * cd * crossSection;
+
+                // Apply Drag Vector
+                if (velocity > 0.1) {
+                    const dragDir = rocketBody.velocity.clone();
+                    dragDir.normalize();
+                    dragDir.scale(-dragForce, dragDir);
+                    rocketBody.applyForce(dragDir, rocketBody.position);
+                }
+
+                // 3. Thrust & Mass Depletion
+                let currentThrust = 0;
+                if (fuelMass > 0) {
+                    currentThrust = thrustVac - (thrustVac - thrustSL) * (press / 101325);
+                    fuelMass -= massFlowRate * dt;
+                    rocketBody.mass = dryMass + fuelMass;
+                    rocketBody.updateMassProperties();
+                    
+                    const localUp = new CANNON.Vec3(0, 1, 0);
+                    const worldUp = rocketBody.quaternion.vmult(localUp);
+                    worldUp.scale(currentThrust, worldUp);
+                    rocketBody.applyForce(worldUp, rocketBody.position);
+                } else {
+                    rocketGroup.getObjectByName("exhaust").visible = false;
+                }
+
+                // 4. Crosswind Torque (Tests Fin Stability)
+                const windMagnitude = Math.sin(time * 2) * dynamicPressure * 2.5; 
+                const localNosePos = new CANNON.Vec3(0, 5, 0);
+                const absoluteNosePos = rocketBody.position.vadd(rocketBody.quaternion.vmult(localNosePos));
+                rocketBody.applyForce(new CANNON.Vec3(windMagnitude, 0, 0), absoluteNosePos);
+
+                // UI Telemetry Updates
+                document.getElementById('stat-alt').innerText = altitude.toFixed(1) + ' m';
+                document.getElementById('stat-vel').innerText = velocity.toFixed(1) + ' m/s';
+                document.getElementById('stat-mach').innerText = mach.toFixed(2);
+                document.getElementById('stat-q').innerText = (dynamicPressure / 1000).toFixed(2) + ' kPa';
+                document.getElementById('stat-cd').innerText = cd.toFixed(2);
+                document.getElementById('stat-rho').innerText = rho.toFixed(3) + ' kg/m³';
+                document.getElementById('stat-temp').innerText = (temp - 273.15).toFixed(1) + ' °C';
+                document.getElementById('stat-press').innerText = (press / 1000).toFixed(1) + ' kPa';
+                document.getElementById('stat-mass').innerText = rocketBody.mass.toFixed(1) + ' kg';
+
+                rocketGroup.getObjectByName("exhaust").scale.set(1 + Math.random()*0.2, 1 + Math.random()*0.5, 1 + Math.random()*0.2);
+
+                const euler = new CANNON.Vec3();
+                rocketBody.quaternion.toEuler(euler);
+                if (Math.abs(euler.x) > 1.2 || Math.abs(euler.z) > 1.2) triggerCrash();
+            }
+
+            if (rocketGroup && (isLaunched || isCrashed)) {
+                const targetY = rocketGroup.position.y + 15;
+                camera.position.y += (targetY - camera.position.y) * 0.1;
+                camera.lookAt(rocketGroup.position);
+                
+                // Sky darkens with altitude
+                const alt = Math.max(0, rocketGroup.position.y);
+                const atmoThick = Math.max(0, 1.0 - (alt / 30000));
+                scene.background = new THREE.Color(0x07070B).lerp(new THREE.Color(0x000000), 1 - atmoThick);
+            }
+
+            renderer.render(scene, camera);
+        }
+        animate();
+    </script>
+</body>
+</html>
